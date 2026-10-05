@@ -607,6 +607,38 @@ def label_print_queue(request, pk):
 
     now = timezone.now()
     payload = {'lines': lines} if lines else {}
+
+    # Snapshot — eski agent payload.lines o'qimasa ham to'liq chiqsin
+    if lines:
+        phone_model = lines[0]
+        required_parts = ''
+        client_phone = ''
+        client_name = ''
+        repair_cost = ''
+        deposit_amount = ''
+        for t in lines[1:]:
+            low = t.lower()
+            if low.startswith('narxi:'):
+                repair_cost = t.split(':', 1)[-1].strip()
+            elif low.startswith('berildi:'):
+                deposit_amount = t.split(':', 1)[-1].strip()
+            elif not client_phone and t.replace('+', '').replace(' ', '').isdigit():
+                client_phone = t
+            elif not required_parts:
+                required_parts = t
+            elif not client_name:
+                client_name = t
+            else:
+                # qo'shimcha matn — required_parts ga qo'shamiz
+                required_parts = (required_parts + ' | ' + t) if required_parts else t
+    else:
+        phone_model = order.phone_model or ''
+        required_parts = order.required_parts or ''
+        client_phone = _phone_label(order.client_phone)
+        client_name = order.client_name or ''
+        repair_cost = _money_label(order.repair_cost)
+        deposit_amount = _money_label(order.deposit_amount)
+
     job = LabelPrintJob.objects.create(
         shop=request.shop,
         repair_order=order,
@@ -614,12 +646,12 @@ def label_print_queue(request, pk):
         printer_target='label',
         mode=mode,
         status='pending',
-        phone_model=(lines[0] if lines else order.phone_model) or '',
-        required_parts=('' if lines else (order.required_parts or '')),
-        client_phone=('' if lines else _phone_label(order.client_phone)),
-        client_name=('' if lines else (order.client_name or '')),
-        repair_cost=('' if lines else _money_label(order.repair_cost)),
-        deposit_amount=('' if lines else _money_label(order.deposit_amount)),
+        phone_model=phone_model[:200],
+        required_parts=required_parts[:300],
+        client_phone=client_phone[:20],
+        client_name=client_name[:200],
+        repair_cost=repair_cost[:40],
+        deposit_amount=deposit_amount[:40],
         order_created_at=order.created_at,
         printed_at_client=now,
         payload=json.dumps(payload, ensure_ascii=False) if payload else '',
