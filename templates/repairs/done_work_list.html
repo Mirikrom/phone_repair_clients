@@ -3,89 +3,322 @@
 
 {% block title %}Qilingan ishlar - Telefon Ustaxonasi{% endblock %}
 
+{% block extra_css %}
+<style>
+    .dw-top {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 12px;
+        margin-bottom: 16px;
+        flex-wrap: wrap;
+    }
+    .dw-top h2 { color: #1e293b; font-size: 1.45rem; }
+    .dw-filters {
+        background: #fff;
+        border-radius: 18px;
+        box-shadow: 0 4px 20px rgba(15, 23, 42, 0.06);
+        padding: 14px;
+        margin-bottom: 16px;
+    }
+    .dw-search {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        background: #f8fafc;
+        border-radius: 14px;
+        padding: 0 14px;
+        margin-bottom: 12px;
+    }
+    .dw-search i { color: #94a3b8; font-size: 1.05rem; }
+    .dw-search input {
+        border: 0;
+        background: transparent;
+        box-shadow: none !important;
+        padding: 12px 0;
+        width: 100%;
+        font-size: 0.98rem;
+    }
+    .dw-search input::placeholder { color: #94a3b8; }
+    .dw-dates {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 10px;
+        align-items: flex-end;
+    }
+    .dw-field { display: flex; flex-direction: column; gap: 4px; min-width: 150px; flex: 1 1 150px; }
+    .dw-field span { font-size: 0.78rem; font-weight: 700; color: #64748b; letter-spacing: 0.01em; }
+    .dw-field input[type="date"] {
+        border: 1px solid #e2e8f0;
+        border-radius: 12px;
+        padding: 8px 10px;
+        color: #1e293b;
+        background: #fff;
+        min-height: 42px;
+    }
+    .dw-field input[type="date"]:focus {
+        outline: none;
+        border-color: #93c5fd;
+        box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.15);
+    }
+    .dw-actions { display: flex; gap: 8px; align-items: center; }
+    .dw-actions .btn { border-radius: 12px; min-height: 42px; font-weight: 600; }
+    .dw-summary {
+        margin-top: 12px;
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px 16px;
+        color: #475569;
+        font-size: 0.92rem;
+    }
+    .dw-summary strong { color: #0f172a; }
+    .dw-card {
+        background: #fff;
+        border-radius: 22px;
+        box-shadow: 0 8px 28px rgba(15, 23, 42, 0.06);
+        overflow: hidden;
+        margin-bottom: 16px;
+    }
+    .dw-head {
+        width: 100%;
+        border: 0;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        padding: 14px 16px;
+        background: linear-gradient(90deg, #e8eeff 0%, #d7e3ff 52%, #c9d7ff 100%);
+        color: #1e3a8a;
+        text-align: left;
+    }
+    .dw-head-left { display: flex; align-items: center; gap: 12px; min-width: 0; }
+    .dw-cal {
+        width: 38px;
+        height: 38px;
+        border-radius: 12px;
+        background: rgba(255, 255, 255, 0.78);
+        color: #3b82f6;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 1.15rem;
+        flex: 0 0 auto;
+    }
+    .dw-date { font-weight: 700; font-size: 1.05rem; }
+    .dw-count {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        background: #3b82f6;
+        color: #fff;
+        border-radius: 999px;
+        padding: 6px 12px 6px 14px;
+        font-weight: 700;
+        font-size: 0.92rem;
+        white-space: nowrap;
+    }
+    .dw-count i { font-size: 0.8rem; transition: transform 0.2s ease; }
+    .dw-head.collapsed .dw-count i { transform: rotate(180deg); }
+    .dw-table { margin: 0; }
+    .dw-table thead th {
+        background: #f8fafc;
+        color: #64748b;
+        font-weight: 600;
+        font-size: 0.92rem;
+        border: 0;
+        padding: 12px 14px;
+        white-space: nowrap;
+    }
+    .dw-table tbody td {
+        padding: 14px;
+        border-bottom: 1px solid #f1f5f9;
+        color: #334155;
+        vertical-align: middle;
+    }
+    .dw-table tbody tr:last-child td { border-bottom: 0; }
+    .dw-num { color: #94a3b8; width: 48px; }
+    .dw-device { color: #0f172a; font-weight: 700; }
+    .dw-price {
+        display: inline-block;
+        background: #dcfce7;
+        color: #16a34a;
+        font-weight: 700;
+        border-radius: 999px;
+        padding: 5px 12px;
+        white-space: nowrap;
+    }
+    .dw-src { display: inline-flex; align-items: center; gap: 6px; font-weight: 600; color: #334155; white-space: nowrap; }
+    .dw-src i { color: #3b82f6; font-size: 1.05rem; }
+    .dw-src-site i { color: #64748b; }
+    .dw-acts { white-space: nowrap; text-align: right; }
+    .dw-act {
+        width: 36px;
+        height: 36px;
+        border-radius: 50%;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        background: #fff;
+        border: 1.5px solid #bfdbfe;
+        color: #3b82f6;
+        margin-left: 6px;
+        text-decoration: none;
+    }
+    .dw-act:hover { background: #eff6ff; color: #2563eb; }
+    .dw-act-del { border-color: #fecaca; color: #ef4444; }
+    .dw-act-del:hover { background: #fef2f2; color: #dc2626; }
+    .dw-empty {
+        background: #fff;
+        border-radius: 22px;
+        box-shadow: 0 8px 28px rgba(15, 23, 42, 0.06);
+        text-align: center;
+        padding: 48px 16px;
+        color: #64748b;
+    }
+    @media (max-width: 767px) {
+        .dw-date { font-size: 0.95rem; }
+        .dw-field { min-width: 100%; }
+        .dw-actions { width: 100%; }
+        .dw-actions .btn { flex: 1; }
+        .dw-field input[type="date"] { font-size: 16px; }
+        .dw-table { font-size: 0.86rem; }
+        .dw-table thead th, .dw-table tbody td { padding: 10px 8px; }
+    }
+</style>
+{% endblock %}
+
 {% block content %}
-<div class="d-flex justify-content-between align-items-center mb-4 flex-wrap gap-3">
-    <div>
-        <h2 class="mb-1 fw-bold" style="color: #1e293b;"><i class="bi bi-tools text-primary me-2"></i>Qilingan ishlar</h2>
-        <p class="text-muted mb-0 small">Bugungi va barcha tuzatilgan ishlar</p>
-    </div>
-    <a href="{% url 'repairs:done_work_create' %}" class="btn btn-primary px-4 py-2">
-        <i class="bi bi-plus-lg me-2"></i> Qo'lda kiritish
+<div class="dw-top">
+    <h2 class="mb-0 fw-bold"><i class="bi bi-tools text-primary me-2"></i>Qilingan ishlar</h2>
+    <a href="{% url 'repairs:done_work_create' %}" class="btn btn-primary px-4">
+        <i class="bi bi-plus-lg me-1"></i> Qo'lda kiritish
     </a>
 </div>
 
-<div class="row g-3 mb-4">
-    <div class="col-6 col-lg-3">
-        <div class="card border-0 h-100">
-            <div class="card-body">
-                <div class="text-muted small">Bugun</div>
-                <div class="fs-4 fw-bold">{{ today_count }} ta</div>
-            </div>
+<form method="get" class="dw-filters js-live-search" id="dwFilterForm">
+    <div class="dw-search">
+        <i class="bi bi-search"></i>
+        <input type="text" name="q" value="{{ q|default:'' }}" class="js-live-search-input" placeholder="Qurilma yoki ish bo'yicha qidirish" autocomplete="off">
+    </div>
+    <div class="dw-dates">
+        <label class="dw-field">
+            <span>Shu sana</span>
+            <input type="date" name="day" id="dwDay" value="{{ day }}">
+        </label>
+        <label class="dw-field">
+            <span>Shu sanadan</span>
+            <input type="date" name="from" id="dwFrom" value="{{ date_from }}">
+        </label>
+        <label class="dw-field">
+            <span>Shu sanagacha</span>
+            <input type="date" name="to" id="dwTo" value="{{ date_to }}">
+        </label>
+        <div class="dw-actions">
+            <button type="submit" class="btn btn-primary px-3">Ko'rsatish</button>
+            {% if has_filter %}
+            <a class="btn btn-outline-secondary px-3" href="{% url 'repairs:done_work_list' %}">Tozalash</a>
+            {% endif %}
         </div>
     </div>
-    <div class="col-6 col-lg-3">
-        <div class="card border-0 h-100">
-            <div class="card-body">
-                <div class="text-muted small">Bugun olingan</div>
-                <div class="fs-4 fw-bold">{{ today_sum|intcomma_uz }}</div>
-            </div>
-        </div>
-    </div>
-    <div class="col-6 col-lg-3">
-        <div class="card border-0 h-100">
-            <div class="card-body">
-                <div class="text-muted small">Jami ish</div>
-                <div class="fs-4 fw-bold">{{ all_count }} ta</div>
-            </div>
-        </div>
-    </div>
-    <div class="col-6 col-lg-3">
-        <div class="card border-0 h-100">
-            <div class="card-body">
-                <div class="text-muted small">Jami olingan</div>
-                <div class="fs-4 fw-bold">{{ all_sum|intcomma_uz }}</div>
-            </div>
-        </div>
-    </div>
-</div>
-
-<form method="get" class="mb-3 search-bar js-live-search">
-    <div class="input-group">
-        <span class="input-group-text"><i class="bi bi-search"></i></span>
-        <input type="text" name="q" value="{{ q|default:'' }}" class="form-control js-live-search-input" placeholder="Model yoki ish bo'yicha">
-        {% if q %}
-        <a class="btn btn-outline-secondary" href="{% url 'repairs:done_work_list' %}">Tozalash</a>
+    <div class="dw-summary">
+        {% if has_filter %}
+        <span>Tanlangan: <strong>{{ filtered_count }} ta</strong> · <strong>{{ filtered_sum|intcomma_uz }}</strong></span>
+        {% else %}
+        <span>Bugun: <strong>{{ today_count }} ta</strong> · <strong>{{ today_sum|intcomma_uz }}</strong></span>
+        <span>Jami: <strong>{{ all_count }} ta</strong> · <strong>{{ all_sum|intcomma_uz }}</strong></span>
         {% endif %}
     </div>
 </form>
 
-<div class="card border-0 mb-4">
-    <div class="card-header py-3" style="background: linear-gradient(135deg, #dbeafe 0%, #bfdbfe 100%); border-radius: 16px 16px 0 0;">
-        <h6 class="mb-0 fw-bold" style="color: #1e3a8a;"><i class="bi bi-sun me-2"></i>Bugungi ishlar — {{ today_list|length }} ta</h6>
-    </div>
-    <div class="card-body p-0">
-        {% if today_list %}
-        {% include 'repairs/_done_work_table.html' with rows=today_list %}
-        {% else %}
-        <div class="text-center py-4 text-muted">Bugun hali ish kiritilmagan</div>
-        {% endif %}
-    </div>
-</div>
-
-<div class="card border-0">
-    <div class="card-header py-3" style="background: linear-gradient(135deg, #f1f5f9 0%, #e2e8f0 100%); border-radius: 16px 16px 0 0;">
-        <h6 class="mb-0 fw-bold" style="color: #334155;"><i class="bi bi-list-check me-2"></i>Barcha ishlar — {{ all_count }} ta</h6>
-    </div>
-    <div class="card-body p-0">
-        {% if works %}
-        {% include 'repairs/_done_work_table.html' with rows=works %}
-        {% include 'repairs/_pagination.html' %}
-        {% else %}
-        <div class="text-center py-5 px-4">
-            <i class="bi bi-tools display-4 text-muted opacity-50"></i>
-            <p class="text-muted mt-3 mb-0">Hali ish yo'q</p>
+{% if groups %}
+    {% for group in groups %}
+    <section class="dw-card">
+        <button class="dw-head" type="button" data-bs-toggle="collapse" data-bs-target="#dw-{{ group.date|date:'Ymd' }}" aria-expanded="true">
+            <span class="dw-head-left">
+                <span class="dw-cal"><i class="bi bi-calendar3"></i></span>
+                <span class="dw-date">{{ group.date|date:"d.m.Y" }} ({{ group.weekday }})</span>
+            </span>
+            <span class="dw-count">{{ group.items|length }} ta <i class="bi bi-chevron-up"></i></span>
+        </button>
+        <div class="collapse show" id="dw-{{ group.date|date:'Ymd' }}">
+            <div class="table-responsive">
+                <table class="table dw-table align-middle mb-0">
+                    <thead>
+                        <tr>
+                            <th class="dw-num">#</th>
+                            <th>Qurilma</th>
+                            <th>Tuzaldi</th>
+                            <th>Narxi</th>
+                            <th>Qayerdan</th>
+                            <th class="text-end">Amallar</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for item in group.items %}
+                        <tr>
+                            <td class="dw-num">{{ forloop.counter }}</td>
+                            <td class="dw-device">{{ item.phone_model }}</td>
+                            <td>{{ item.work_done }}</td>
+                            <td>
+                                {% if item.price != None %}
+                                <span class="dw-price">{{ item.price|intcomma_uz }}</span>
+                                {% else %}
+                                <span class="text-muted">—</span>
+                                {% endif %}
+                            </td>
+                            <td>
+                                {% if item.source == 'telegram' %}
+                                <span class="dw-src"><i class="bi bi-telegram"></i> Telegram</span>
+                                {% else %}
+                                <span class="dw-src dw-src-site"><i class="bi bi-display"></i> Sayt</span>
+                                {% endif %}
+                            </td>
+                            <td class="dw-acts">
+                                <a href="{% url 'repairs:done_work_edit' item.pk %}" class="dw-act" title="Tahrirlash"><i class="bi bi-pencil"></i></a>
+                                <a href="{% url 'repairs:done_work_delete' item.pk %}" class="dw-act dw-act-del" title="O'chirish"><i class="bi bi-trash"></i></a>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
         </div>
-        {% endif %}
-    </div>
+    </section>
+    {% endfor %}
+{% else %}
+<div class="dw-empty">
+    <i class="bi bi-tools display-4 d-block mb-3 opacity-50"></i>
+    {% if has_filter %}
+    Bu filtr bo'yicha ish topilmadi
+    {% else %}
+    Hali ish yo'q
+    {% endif %}
 </div>
+{% endif %}
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    var form = document.getElementById('dwFilterForm');
+    if (!form) return;
+    var day = document.getElementById('dwDay');
+    var from = document.getElementById('dwFrom');
+    var to = document.getElementById('dwTo');
+    function submit() {
+        if (form.requestSubmit) form.requestSubmit();
+        else form.submit();
+    }
+    day.addEventListener('change', function() {
+        if (day.value) { from.value = ''; to.value = ''; }
+        submit();
+    });
+    function onRange() {
+        if (from.value || to.value) day.value = '';
+        submit();
+    }
+    from.addEventListener('change', onRange);
+    to.addEventListener('change', onRange);
+});
+</script>
 {% endblock %}

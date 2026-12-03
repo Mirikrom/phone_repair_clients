@@ -11,7 +11,7 @@ from django.utils import timezone
 from django.views.decorators.csrf import csrf_exempt
 from django.views.decorators.http import require_POST, require_GET
 from django.conf import settings
-from datetime import timedelta
+from datetime import datetime, timedelta
 from .models import DoneWork, RepairOrder, ZapchastItem, Shop, ShopProfile, LabelPrintJob
 from .forms import DoneWorkForm, RepairOrderForm
 from .templatetags.repair_filters import money_dot_uz, phone_digits
@@ -1020,6 +1020,21 @@ def hide_view(request):
     return render(request, 'repairs/hide.html')
 
 
+_WEEKDAYS_UZ = (
+    'Dushanba', 'Seshanba', 'Chorshanba', 'Payshanba', 'Juma', 'Shanba', 'Yakshanba',
+)
+
+
+def _parse_iso_date(raw):
+    raw = (raw or '').strip()
+    if not raw:
+        return None
+    try:
+        return datetime.strptime(raw, '%Y-%m-%d').date()
+    except ValueError:
+        return None
+
+
 def _done_work_totals():
     qs = DoneWork.objects.all()
     today = timezone.localdate()
@@ -1034,19 +1049,53 @@ def _done_work_totals():
 
 def done_work_list(request):
     q = (request.GET.get('q') or '').strip()
+    day = _parse_iso_date(request.GET.get('day'))
+    date_from = _parse_iso_date(request.GET.get('from'))
+    date_to = _parse_iso_date(request.GET.get('to'))
+    # Bitta sana tanlansa, oraliq hisobga olinmaydi.
+    if day:
+        date_from = None
+        date_to = None
+    elif date_from and date_to and date_from > date_to:
+        date_from, date_to = date_to, date_from
+
     base = DoneWork.objects.all()
     if q:
-        base = base.filter(Q(phone_model__icontains=q) | Q(work_done__icontains=q) | Q(raw_text__icontains=q))
-    today = timezone.localdate()
-    today_list = base.filter(created_at__date=today)
-    paginator = Paginator(base, 50)
-    page_obj = paginator.get_page(request.GET.get('page') or 1)
+        base = base.filter(
+            Q(phone_model__icontains=q) | Q(work_done__icontains=q) | Q(raw_text__icontains=q)
+        )
+    if day:
+        base = base.filter(created_at__date=day)
+    else:
+        if date_from:
+            base = base.filter(created_at__date__gte=date_from)
+        if date_to:
+            base = base.filter(created_at__date__lte=date_to)
+
+    rows = list(base)
+    groups = []
+    filtered_sum = 0
+    for item in rows:
+        local_day = timezone.localtime(item.created_at).date()
+        if not groups or groups[-1]['date'] != local_day:
+            groups.append({
+                'date': local_day,
+                'weekday': _WEEKDAYS_UZ[local_day.weekday()],
+                'items': [],
+            })
+        groups[-1]['items'].append(item)
+        if item.price:
+            filtered_sum += item.price
+
     return render(request, 'repairs/done_work_list.html', {
-        'today_list': today_list,
-        'page_obj': page_obj,
-        'works': page_obj.object_list,
+        'groups': groups,
         'q': q,
-        'today': today,
+        'day': day.isoformat() if day else '',
+        'date_from': date_from.isoformat() if date_from else '',
+        'date_to': date_to.isoformat() if date_to else '',
+        'filtered_count': len(rows),
+        'filtered_sum': filtered_sum,
+        'has_filter': bool(q or day or date_from or date_to),
         **_done_work_totals(),
     })
 
