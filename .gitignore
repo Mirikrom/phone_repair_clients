@@ -20,8 +20,9 @@ agent/config.json
 agent/.venv/
 agent/agent.log
 
-# macOS
+# macOS (Windowsga ko'chirilganda ham tushadi)
 .DS_Store
+._*
 
 # IDE
 .vscode/

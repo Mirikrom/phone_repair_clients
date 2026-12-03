@@ -1,0 +1,10 @@
+{
+  "base_url": "https://nfix.uz",
+  "token": "CHANGE_ME_LONG_SECRET",
+  "label_printer": "Xprinter XP-T361U",
+  "receipt_printer": "XP-80",
+  "poll_seconds": 2,
+  "dpi": 203,
+  "receipt_dpi": 203,
+  "label_offset_mm": 5
+}

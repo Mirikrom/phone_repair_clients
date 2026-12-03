@@ -2,35 +2,35 @@
 
 Django va Django template bilan yozilgan telefon ta'mirlash ustaxonasi uchun klentlar boshqaruv tizimi.
 
-## O'rnatish
+## O'rnatish va ishga tushirish (Windows)
 
-```bash
-# Virtual muhit yaratish
-python -m venv venv
+`run.bat` ni ikki marta bosing yoki PowerShell da:
 
-# Virtual muhitni faollashtirish
-# macOS/Linux:
-source venv/bin/activate
-# Windows:
-venv\Scripts\activate
-
-# Django o'rnatish
-pip install Django
-
-# Migratsiyalarni qo'llash
-python manage.py migrate
-
-# Superuser yaratish (admin panel uchun, ixtiyoriy)
-python manage.py createsuperuser
+```bat
+run.bat
 ```
 
-## Ishga tushirish
-
-```bash
-python manage.py runserver
-```
+Bu virtual muhitni yaratadi, `requirements.txt` ni o'rnatadi, migratsiyani qo'llaydi va serverni ochadi.
 
 Brauzerda: http://127.0.0.1:8000/
+
+Admin (ro'yxatdan o'tish o'chiq):
+
+```bat
+venv\Scripts\python.exe manage.py createsuperuser
+```
+
+Pechat agent (Windows printer): `agent\config.example.json` dan `agent\config.json` nusxa oling, tokenni yozing, so'ng `agent\run_agent.bat`.
+
+## O'rnatish (macOS / Linux server)
+
+```bash
+python3 -m venv venv
+source venv/bin/activate
+pip install -r requirements.txt
+python manage.py migrate
+python manage.py runserver
+```
 
 ## Imkoniyatlar
 
