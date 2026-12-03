@@ -97,10 +97,63 @@ class TelegramApi:
         return response.content
 
 
-def transcribe(audio: bytes, filename: str = "voice.ogg") -> tuple[str, str]:
-    key = _env("STT_API_KEY") or _env("OPENAI_API_KEY")
-    if not key:
-        return "", "Ovoz uchun .env da STT_API_KEY kerak. Hozircha matn yozing."
+def _stt_provider(key: str) -> str:
+    explicit = _env("STT_PROVIDER").lower()
+    if explicit in {"google", "openai"}:
+        return explicit
+    if key.startswith("AIza"):
+        return "google"
+    return "openai"
+
+
+def _google_text(payload: dict) -> str:
+    parts = []
+    for item in payload.get("results") or []:
+        alternatives = item.get("alternatives") or []
+        if alternatives:
+            parts.append((alternatives[0].get("transcript") or "").strip())
+    return " ".join(part for part in parts if part).strip()
+
+
+def _transcribe_google(key: str, audio: bytes) -> tuple[str, str]:
+    import base64
+
+    encoded = base64.b64encode(audio).decode("ascii")
+    last_status = 0
+    last_body = ""
+    for rate in (48000, 16000):
+        response = requests.post(
+            "https://speech.googleapis.com/v1/speech:recognize",
+            params={"key": key},
+            json={
+                "config": {
+                    "encoding": "OGG_OPUS",
+                    "sampleRateHertz": rate,
+                    "languageCode": "uz-UZ",
+                    "alternativeLanguageCodes": ["ru-RU", "en-US"],
+                    "enableAutomaticPunctuation": True,
+                },
+                "audio": {"content": encoded},
+            },
+            timeout=90,
+        )
+        last_status = response.status_code
+        last_body = response.text[:300]
+        if response.status_code < 400:
+            text = _google_text(response.json())
+            if not text:
+                return "", "Ovozdan matn chiqmadi. Qayta gapiring yoki yozing."
+            return text, ""
+        if response.status_code == 400 and "sample" in response.text.lower() and rate == 48000:
+            continue
+        break
+    log.warning("Google STT %s %s", last_status, last_body)
+    if last_status in {400, 403}:
+        return "", "Google kalit ishlamadi. Speech-to-Text API yoqilganini va kalitni tekshiring."
+    return "", "Ovozni o'qib bo'lmadi. Qayta yuboring yoki matn yozing."
+
+
+def _transcribe_openai(key: str, audio: bytes, filename: str) -> tuple[str, str]:
     base = _env("STT_API_BASE", "https://api.openai.com/v1").rstrip("/")
     model = _env("STT_MODEL", "whisper-1")
     response = requests.post(
@@ -117,6 +170,15 @@ def transcribe(audio: bytes, filename: str = "voice.ogg") -> tuple[str, str]:
     if not text:
         return "", "Ovozdan matn chiqmadi. Qayta gapiring yoki yozing."
     return text, ""
+
+
+def transcribe(audio: bytes, filename: str = "voice.ogg") -> tuple[str, str]:
+    key = _env("STT_API_KEY") or _env("OPENAI_API_KEY")
+    if not key:
+        return "", "Ovoz uchun .env da STT_API_KEY kerak. Hozircha matn yozing."
+    if _stt_provider(key) == "google":
+        return _transcribe_google(key, audio)
+    return _transcribe_openai(key, audio, filename)
 
 
 def save_work(shop: Shop, text: str, user_id: int, message_id: int) -> str:
