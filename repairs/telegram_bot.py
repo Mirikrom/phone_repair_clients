@@ -101,7 +101,7 @@ def _stt_provider(key: str) -> str:
     explicit = _env("STT_PROVIDER").lower()
     if explicit in {"google", "openai", "gemini"}:
         return explicit
-    if key.startswith("AIza"):
+    if key.startswith("AIza") or key.startswith("AQ."):
         return "gemini"
     return "openai"
 
