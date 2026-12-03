@@ -98,10 +98,12 @@ class TelegramApi:
 
 
 def _stt_provider(key: str) -> str:
+    if key.startswith("AQ."):
+        return "gemini"
     explicit = _env("STT_PROVIDER").lower()
     if explicit in {"google", "openai", "gemini"}:
         return explicit
-    if key.startswith("AIza") or key.startswith("AQ."):
+    if key.startswith("AIza"):
         return "gemini"
     return "openai"
 
@@ -153,59 +155,80 @@ def _transcribe_google(key: str, audio: bytes) -> tuple[str, str]:
     return "", "Ovozni o'qib bo'lmadi. Qayta yuboring yoki matn yozing."
 
 
-def _gemini_models() -> list[str]:
-    chosen = _env("STT_MODEL")
-    if chosen and chosen != "whisper-1":
-        return [chosen]
-    return ["gemini-2.5-flash", "gemini-3.5-flash"]
-
-
-def _gemini_transcript(payload: dict) -> str:
-    candidates = payload.get("candidates") or []
-    if not candidates:
-        return ""
-    parts = ((candidates[0].get("content") or {}).get("parts") or [])
-    return " ".join((part.get("text") or "").strip() for part in parts if part.get("text")).strip()
+def _interaction_text(payload: dict) -> str:
+    direct = (payload.get("output_text") or "").strip()
+    if direct:
+        return direct
+    chunks = []
+    for step in payload.get("steps") or []:
+        content = step.get("content")
+        if isinstance(content, str):
+            chunks.append(content)
+        elif isinstance(content, list):
+            for item in content:
+                if isinstance(item, dict) and item.get("text"):
+                    chunks.append(item["text"])
+    return " ".join(part.strip() for part in chunks if part and part.strip()).strip()
 
 
 def _transcribe_gemini(key: str, audio: bytes) -> tuple[str, str]:
     import base64
 
     encoded = base64.b64encode(audio).decode("ascii")
-    prompt = (
-        "Ovozdagi gapni aynan eshitilganidek yoz. "
-        "Tarjima qilma, tuzatma va izoh qo'shma. Faqat gapirilgan matnni qaytar."
-    )
+    attempts = [
+        (
+            "gemini-3.5-transcribe",
+            [{"type": "audio", "data": encoded, "mime_type": "audio/ogg"}],
+            {
+                "transcription_config": {
+                    "mode": {"type": "verbatim"},
+                    "custom_vocabulary": [
+                        "Samsung", "iPhone", "Xiaomi", "Redmi", "Poco",
+                        "proshivka", "zaryadka",
+                    ],
+                }
+            },
+        ),
+        (
+            "gemini-3.5-transcribe",
+            [{"type": "audio", "data": encoded, "mime_type": "audio/ogg"}],
+            {"transcription_config": {"mode": {"type": "verbatim"}}},
+        ),
+        (
+            "gemini-3.5-flash",
+            [
+                {
+                    "type": "text",
+                    "text": "Ovozdagi gapni aynan eshitilganidek yoz. Faqat matnni qaytar.",
+                },
+                {"type": "audio", "data": encoded, "mime_type": "audio/ogg"},
+            ],
+            None,
+        ),
+    ]
     last_status = 0
     last_body = ""
-    for model in _gemini_models():
+    for model, payload_input, generation in attempts:
+        body = {"model": model, "input": payload_input}
+        if generation:
+            body["generation_config"] = generation
         response = requests.post(
-            f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent",
+            "https://generativelanguage.googleapis.com/v1beta/interactions",
             headers={"x-goog-api-key": key, "Content-Type": "application/json"},
-            json={
-                "contents": [{
-                    "parts": [
-                        {"inline_data": {"mime_type": "audio/ogg", "data": encoded}},
-                        {"text": prompt},
-                    ]
-                }]
-            },
+            json=body,
             timeout=90,
         )
         last_status = response.status_code
-        last_body = response.text[:300]
+        last_body = response.text[:400]
         if response.status_code < 400:
-            text = _gemini_transcript(response.json())
-            if not text:
-                return "", "Ovozdan matn chiqmadi. Qayta gapiring yoki yozing."
-            return text, ""
-        if response.status_code == 404:
+            text = _interaction_text(response.json())
+            if text:
+                return text, ""
             continue
-        break
-    log.warning("Gemini STT %s %s", last_status, last_body)
-    if last_status in {400, 403}:
-        return "", "Gemini kalit ishlamadi. AI Studio kaliti ekanini tekshiring."
-    return "", "Ovozni o'qib bo'lmadi. Qayta yuboring yoki matn yozing."
+        log.warning("Gemini STT %s %s %s", model, last_status, last_body)
+        if response.status_code == 401:
+            return "", "Gemini kalit qabul qilinmadi. AI Studio dan to'liq Copy key bilan qayta qo'ying."
+    return "", f"Ovozni o'qib bo'lmadi (HTTP {last_status}). Qayta yuboring yoki matn yozing."
 
 
 def _transcribe_openai(key: str, audio: bytes, filename: str) -> tuple[str, str]:
