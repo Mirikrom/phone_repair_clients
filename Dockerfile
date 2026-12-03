@@ -18,4 +18,5 @@ RUN chmod +x /app/docker/entrypoint.sh
 
 EXPOSE 8000
 
-ENTRYPOINT ["/app/docker/entrypoint.sh"]
+# sh orqali: fayl +x bo'lmasa ham (Windows git 644 qiladi) konteyner ishga tushadi.
+ENTRYPOINT ["sh", "/app/docker/entrypoint.sh"]
