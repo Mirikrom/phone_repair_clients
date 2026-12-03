@@ -99,10 +99,10 @@ class TelegramApi:
 
 def _stt_provider(key: str) -> str:
     explicit = _env("STT_PROVIDER").lower()
-    if explicit in {"google", "openai"}:
+    if explicit in {"google", "openai", "gemini"}:
         return explicit
     if key.startswith("AIza"):
-        return "google"
+        return "gemini"
     return "openai"
 
 
@@ -153,6 +153,61 @@ def _transcribe_google(key: str, audio: bytes) -> tuple[str, str]:
     return "", "Ovozni o'qib bo'lmadi. Qayta yuboring yoki matn yozing."
 
 
+def _gemini_models() -> list[str]:
+    chosen = _env("STT_MODEL")
+    if chosen and chosen != "whisper-1":
+        return [chosen]
+    return ["gemini-2.5-flash", "gemini-3.5-flash"]
+
+
+def _gemini_transcript(payload: dict) -> str:
+    candidates = payload.get("candidates") or []
+    if not candidates:
+        return ""
+    parts = ((candidates[0].get("content") or {}).get("parts") or [])
+    return " ".join((part.get("text") or "").strip() for part in parts if part.get("text")).strip()
+
+
+def _transcribe_gemini(key: str, audio: bytes) -> tuple[str, str]:
+    import base64
+
+    encoded = base64.b64encode(audio).decode("ascii")
+    prompt = (
+        "Ovozdagi gapni aynan eshitilganidek yoz. "
+        "Tarjima qilma, tuzatma va izoh qo'shma. Faqat gapirilgan matnni qaytar."
+    )
+    last_status = 0
+    last_body = ""
+    for model in _gemini_models():
+        response = requests.post(
+            f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent",
+            headers={"x-goog-api-key": key, "Content-Type": "application/json"},
+            json={
+                "contents": [{
+                    "parts": [
+                        {"inline_data": {"mime_type": "audio/ogg", "data": encoded}},
+                        {"text": prompt},
+                    ]
+                }]
+            },
+            timeout=90,
+        )
+        last_status = response.status_code
+        last_body = response.text[:300]
+        if response.status_code < 400:
+            text = _gemini_transcript(response.json())
+            if not text:
+                return "", "Ovozdan matn chiqmadi. Qayta gapiring yoki yozing."
+            return text, ""
+        if response.status_code == 404:
+            continue
+        break
+    log.warning("Gemini STT %s %s", last_status, last_body)
+    if last_status in {400, 403}:
+        return "", "Gemini kalit ishlamadi. AI Studio kaliti ekanini tekshiring."
+    return "", "Ovozni o'qib bo'lmadi. Qayta yuboring yoki matn yozing."
+
+
 def _transcribe_openai(key: str, audio: bytes, filename: str) -> tuple[str, str]:
     base = _env("STT_API_BASE", "https://api.openai.com/v1").rstrip("/")
     model = _env("STT_MODEL", "whisper-1")
@@ -176,7 +231,10 @@ def transcribe(audio: bytes, filename: str = "voice.ogg") -> tuple[str, str]:
     key = _env("STT_API_KEY") or _env("OPENAI_API_KEY")
     if not key:
         return "", "Ovoz uchun .env da STT_API_KEY kerak. Hozircha matn yozing."
-    if _stt_provider(key) == "google":
+    provider = _stt_provider(key)
+    if provider == "gemini":
+        return _transcribe_gemini(key, audio)
+    if provider == "google":
         return _transcribe_google(key, audio)
     return _transcribe_openai(key, audio, filename)
 
