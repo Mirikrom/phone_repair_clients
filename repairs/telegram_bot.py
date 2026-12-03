@@ -17,9 +17,10 @@ log = logging.getLogger(__name__)
 
 STATS_TEXTS = {"bugungi ishlar", "/bugun", "/stat"}
 HELP_TEXT = (
-    "Uch qismni qisqa pauza bilan ayting.\n"
-    "Misol: Acer noutbuk. USB joyi to'g'rilandi. 100 ming.\n"
-    "Misol: Samsung A51. Zaryadka joyi almashdi. 50 ming.\n\n"
+    "Har bir qismdan keyin nuqta yoki vergul deb ayting.\n"
+    "Yozganda . yoki , qo'ying.\n"
+    "Misol: telefon nuqta tozalandi nuqta 5 000\n"
+    "Misol: telefon, tozalandi, 5000\n\n"
     "Bugungi ishlar tugmasi bugungi soni, jami ish va jami olingan pulni chiqaradi."
 )
 
@@ -189,7 +190,7 @@ def _transcribe_gemini(key: str, audio: bytes) -> tuple[str, str]:
                     "mode": {"type": "verbatim"},
                     "custom_vocabulary": [
                         "Samsung", "iPhone", "Xiaomi", "Redmi", "Poco",
-                        "proshivka", "zaryadka",
+                        "proshivka", "zaryadka", "nuqta", "vergul",
                     ],
                 }
             },
@@ -204,7 +205,7 @@ def _transcribe_gemini(key: str, audio: bytes) -> tuple[str, str]:
             [
                 {
                     "type": "text",
-                    "text": "Ovozdagi gapni aynan eshitilganidek yoz. Faqat matnni qaytar.",
+                    "text": "Ovozdagi gapni aynan eshitilganidek yoz. nuqta va vergul so'zlarini tushirib qoldirma. Faqat matnni qaytar.",
                 },
                 {"type": "audio", "data": encoded, "mime_type": "audio/ogg"},
             ],
