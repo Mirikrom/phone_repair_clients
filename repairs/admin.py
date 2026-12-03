@@ -1,5 +1,5 @@
 from django.contrib import admin
-from .models import RepairOrder, Shop, ShopProfile, ZapchastItem, LabelPrintJob
+from .models import DoneWork, RepairOrder, Shop, ShopProfile, ZapchastItem, LabelPrintJob
 
 
 @admin.register(Shop)
@@ -24,6 +24,13 @@ class RepairOrderAdmin(admin.ModelAdmin):
 class ZapchastItemAdmin(admin.ModelAdmin):
     list_display = ['name', 'phone_model', 'shop', 'quantity', 'is_done', 'archived', 'created_at']
     list_filter = ['shop', 'is_done', 'archived']
+
+
+@admin.register(DoneWork)
+class DoneWorkAdmin(admin.ModelAdmin):
+    list_display = ['created_at', 'phone_model', 'work_done', 'price', 'source', 'shop']
+    list_filter = ['source', 'shop', 'created_at']
+    search_fields = ['phone_model', 'work_done', 'raw_text']
 
 
 @admin.register(LabelPrintJob)

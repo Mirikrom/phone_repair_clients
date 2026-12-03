@@ -1,0 +1,36 @@
+{% load repair_filters %}
+<div class="table-responsive">
+    <table class="table table-hover mb-0 align-middle">
+        <thead>
+            <tr class="border-bottom">
+                <th class="py-3 px-3 text-uppercase small fw-semibold text-secondary">Vaqt</th>
+                <th class="py-3 px-3 text-uppercase small fw-semibold text-secondary">Model</th>
+                <th class="py-3 px-3 text-uppercase small fw-semibold text-secondary">Tuzaldi</th>
+                <th class="py-3 px-3 text-uppercase small fw-semibold text-secondary">Narxi</th>
+                <th class="py-3 px-3 text-uppercase small fw-semibold text-secondary">Qayerdan</th>
+                <th class="py-3 px-3 text-end"></th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for item in rows %}
+            <tr class="border-bottom">
+                <td class="py-3 px-3 text-nowrap">{{ item.created_at|date:"d.m.Y H:i" }}</td>
+                <td class="py-3 px-3"><strong>{{ item.phone_model }}</strong></td>
+                <td class="py-3 px-3">{{ item.work_done }}</td>
+                <td class="py-3 px-3">{% if item.price != None %}{{ item.price|intcomma_uz }}{% else %}—{% endif %}</td>
+                <td class="py-3 px-3">
+                    {% if item.source == 'telegram' %}
+                    <span class="badge text-bg-info">Telegram</span>
+                    {% else %}
+                    <span class="badge text-bg-secondary">Sayt</span>
+                    {% endif %}
+                </td>
+                <td class="py-3 px-3 text-end text-nowrap">
+                    <a href="{% url 'repairs:done_work_edit' item.pk %}" class="btn btn-sm btn-outline-primary rounded-pill px-3" title="Tahrirlash"><i class="bi bi-pencil"></i></a>
+                    <a href="{% url 'repairs:done_work_delete' item.pk %}" class="btn btn-sm btn-outline-danger rounded-pill px-3" title="O'chirish"><i class="bi bi-trash"></i></a>
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>

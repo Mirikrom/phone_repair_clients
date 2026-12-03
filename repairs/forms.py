@@ -1,5 +1,5 @@
 from django import forms
-from .models import RepairOrder
+from .models import DoneWork, RepairOrder
 
 
 class RepairOrderForm(forms.ModelForm):
@@ -83,4 +83,39 @@ class RepairOrderForm(forms.ModelForm):
             'ready_deadline_uncertain': 'Hali tuzattirishi aniq emas',
             'notes': 'Qo\'shimcha eslatma',
             'remind_at': 'Eslatish (sana/vaqt)',
+        }
+
+
+class DoneWorkForm(forms.ModelForm):
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields['phone_model'].required = True
+        self.fields['work_done'].required = True
+        self.fields['price'].required = True
+
+    class Meta:
+        model = DoneWork
+        fields = ['phone_model', 'work_done', 'price']
+        widgets = {
+            'phone_model': forms.TextInput(attrs={
+                'class': 'form-control',
+                'autocomplete': 'off',
+                'placeholder': 'Samsung A51',
+            }),
+            'work_done': forms.TextInput(attrs={
+                'class': 'form-control',
+                'autocomplete': 'off',
+                'placeholder': 'Zaryadka joyi almashdi',
+            }),
+            'price': forms.NumberInput(attrs={
+                'class': 'form-control',
+                'min': '0',
+                'step': '1',
+                'placeholder': '50000',
+            }),
+        }
+        labels = {
+            'phone_model': 'Telefon modeli',
+            'work_done': 'Tuzaldi',
+            'price': "Narxi (so'm)",
         }

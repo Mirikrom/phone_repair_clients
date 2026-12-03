@@ -283,3 +283,35 @@ class LabelPrintJob(models.Model):
 
     def __str__(self):
         return f"#{self.pk} {self.job_kind}/{self.mode} ({self.status})"
+
+
+class DoneWork(models.Model):
+    """Ustaxona qilgan ish — saytdan qo'lda yoki Telegramdan."""
+    SOURCE_CHOICES = [
+        ('manual', 'Sayt'),
+        ('telegram', 'Telegram'),
+    ]
+
+    shop = models.ForeignKey(Shop, on_delete=models.CASCADE, related_name='done_works')
+    phone_model = models.CharField(max_length=200, verbose_name='Telefon modeli')
+    work_done = models.CharField(max_length=300, verbose_name='Tuzaldi')
+    price = models.DecimalField(
+        max_digits=12,
+        decimal_places=0,
+        null=True,
+        blank=True,
+        verbose_name='Narxi (so\'m)',
+    )
+    source = models.CharField(max_length=20, choices=SOURCE_CHOICES, default='manual')
+    raw_text = models.TextField(blank=True, verbose_name='Asl matn')
+    telegram_user_id = models.BigIntegerField(null=True, blank=True)
+    telegram_message_id = models.BigIntegerField(null=True, blank=True, unique=True)
+    created_at = models.DateTimeField(auto_now_add=True, db_index=True, verbose_name='Vaqt')
+
+    class Meta:
+        ordering = ['-created_at']
+        verbose_name = 'Qilingan ish'
+        verbose_name_plural = 'Qilingan ishlar'
+
+    def __str__(self):
+        return f"{self.phone_model} — {self.work_done}"

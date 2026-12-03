@@ -450,6 +450,11 @@ input[type=number] {
                         </a>
                     </li>
                     <li class="nav-item">
+                        <a class="nav-link nav-menu-item {% if request.resolver_match.url_name in 'done_work_list,done_work_create,done_work_edit,done_work_delete' %}active{% endif %}" href="{% url 'repairs:done_work_list' %}" title="Qilingan ishlar">
+                            <i class="bi bi-tools"></i>
+                        </a>
+                    </li>
+                    <li class="nav-item">
                         <a class="nav-link nav-menu-item btn btn-yangi-buyurtma btn-sm {% if request.resolver_match.url_name == 'order_create' %}active{% endif %}" href="{% url 'repairs:order_create' %}" title="Yangi buyurtma">
                             <i class="bi bi-plus-lg"></i>
                         </a>

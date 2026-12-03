@@ -5,15 +5,15 @@ from django.contrib import messages
 from django.contrib.auth import login, logout, authenticate
 from django.contrib.auth.models import User
 from django.core.paginator import Paginator
-from django.db.models import Q
+from django.db.models import Q, Sum
 from django.http import JsonResponse, Http404
 from django.utils import timezone
 from django.views.decorators.csrf import csrf_exempt
 from django.views.decorators.http import require_POST, require_GET
 from django.conf import settings
 from datetime import timedelta
-from .models import RepairOrder, ZapchastItem, Shop, ShopProfile, LabelPrintJob
-from .forms import RepairOrderForm
+from .models import DoneWork, RepairOrder, ZapchastItem, Shop, ShopProfile, LabelPrintJob
+from .forms import DoneWorkForm, RepairOrderForm
 from .templatetags.repair_filters import money_dot_uz, phone_digits
 
 PER_PAGE = 100
@@ -1018,3 +1018,71 @@ def order_delete(request, pk):
 def hide_view(request):
     """Hide view"""
     return render(request, 'repairs/hide.html')
+
+
+def _done_work_totals(shop):
+    qs = DoneWork.objects.filter(shop=shop)
+    today = timezone.localdate()
+    today_qs = qs.filter(created_at__date=today)
+    return {
+        'today_count': today_qs.count(),
+        'today_sum': today_qs.aggregate(s=Sum('price'))['s'] or 0,
+        'all_count': qs.count(),
+        'all_sum': qs.aggregate(s=Sum('price'))['s'] or 0,
+    }
+
+
+def done_work_list(request):
+    q = (request.GET.get('q') or '').strip()
+    base = DoneWork.objects.filter(shop=request.shop)
+    if q:
+        base = base.filter(Q(phone_model__icontains=q) | Q(work_done__icontains=q) | Q(raw_text__icontains=q))
+    today = timezone.localdate()
+    today_list = base.filter(created_at__date=today)
+    paginator = Paginator(base, 50)
+    page_obj = paginator.get_page(request.GET.get('page') or 1)
+    return render(request, 'repairs/done_work_list.html', {
+        'today_list': today_list,
+        'page_obj': page_obj,
+        'works': page_obj.object_list,
+        'q': q,
+        'today': today,
+        **_done_work_totals(request.shop),
+    })
+
+
+def done_work_create(request):
+    if request.method == 'POST':
+        form = DoneWorkForm(request.POST)
+        if form.is_valid():
+            obj = form.save(commit=False)
+            obj.shop = request.shop
+            obj.source = 'manual'
+            obj.save()
+            messages.success(request, 'Ish saqlandi.')
+            return redirect('repairs:done_work_list')
+    else:
+        form = DoneWorkForm()
+    return render(request, 'repairs/done_work_form.html', {'form': form, 'title': 'Ish kiritish'})
+
+
+def done_work_edit(request, pk):
+    obj = get_object_or_404(DoneWork, shop=request.shop, pk=pk)
+    if request.method == 'POST':
+        form = DoneWorkForm(request.POST, instance=obj)
+        if form.is_valid():
+            form.save()
+            messages.success(request, 'Ish yangilandi.')
+            return redirect('repairs:done_work_list')
+    else:
+        form = DoneWorkForm(instance=obj)
+    return render(request, 'repairs/done_work_form.html', {'form': form, 'title': 'Ishni tahrirlash', 'obj': obj})
+
+
+def done_work_delete(request, pk):
+    obj = get_object_or_404(DoneWork, shop=request.shop, pk=pk)
+    if request.method == 'POST':
+        obj.delete()
+        messages.success(request, "Ish o'chirildi.")
+        return redirect('repairs:done_work_list')
+    return render(request, 'repairs/done_work_confirm_delete.html', {'obj': obj})

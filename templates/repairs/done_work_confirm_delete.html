@@ -1,0 +1,23 @@
+{% extends 'base.html' %}
+
+{% block title %}Ishni o'chirish{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-lg-6">
+        <div class="card border-0">
+            <div class="card-body p-4">
+                <h2 class="h4 fw-bold mb-3">Shu ish o'chirilsinmi?</h2>
+                <p class="mb-1"><strong>{{ obj.phone_model }}</strong></p>
+                <p class="mb-1">{{ obj.work_done }}</p>
+                <p class="text-muted">{{ obj.created_at|date:"d.m.Y H:i" }}</p>
+                <form method="post" class="d-flex gap-2">
+                    {% csrf_token %}
+                    <button type="submit" class="btn btn-danger">O'chirish</button>
+                    <a href="{% url 'repairs:done_work_list' %}" class="btn btn-outline-secondary">Bekor</a>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

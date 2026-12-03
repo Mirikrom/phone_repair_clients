@@ -9,6 +9,10 @@ fi
 
 python manage.py collectstatic --noinput
 
+if [ -n "$TELEGRAM_BOT_TOKEN" ]; then
+  python manage.py run_telegram_bot &
+fi
+
 exec gunicorn phone_shop.wsgi:application \
   --bind 0.0.0.0:8000 \
   --workers "${GUNICORN_WORKERS:-3}" \
