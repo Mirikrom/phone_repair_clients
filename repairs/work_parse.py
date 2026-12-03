@@ -135,56 +135,142 @@ def _is_model_token(token: str, nxt: str | None) -> bool:
     return False
 
 
+DEVICE_TYPES = {
+    "noutbuk", "noutnuk", "noutbook", "notbuk", "notebook", "laptop", "leptop",
+    "kompyuter", "komputer",
+    "planshet", "telefon", "monitor", "printer", "televizor", "kolonka",
+    "quloqchin", "router", "modem", "macbook", "sistemnik",
+}
+
+_LABEL_RE = re.compile(
+    r"^(?:modeli|model|qurilma|ishi|ish|tuzaldi|narxi|narx|pul)\s+",
+    re.IGNORECASE,
+)
+_SPLIT_RE = re.compile(r"\s*(?:[.;!?]|\bnuqta\b|\bvergul\b)\s*", re.IGNORECASE)
+_PAUSE_HINT = "Qisqa pauza qiling: Acer noutbuk. USB joyi to'g'rilandi. 100 ming."
+
+
+def _title_phrase(text: str) -> str:
+    words = []
+    for word in text.split():
+        low = word.lower()
+        if any(ch.isupper() for ch in word[1:]):
+            words.append(word)
+        elif low in SPECIAL:
+            words.append(SPECIAL[low])
+        elif any(ch.isdigit() for ch in word) and word[:1].isalpha():
+            words.append(word.upper())
+        else:
+            words.append(word[:1].upper() + word[1:] if word else word)
+    return " ".join(words)
+
+
+def _strip_label(text: str) -> str:
+    cleaned = _LABEL_RE.sub("", text.strip())
+    return re.sub(r"\s+", " ", cleaned).strip(" .,")
+
+
+def _segments(text: str) -> list[str]:
+    return [part.strip(" ,") for part in _SPLIT_RE.split(text) if part.strip(" ,")]
+
+
+def _finish(device: str, work: str, price: Decimal | None) -> ParsedWork:
+    device = _strip_label(device)
+    work = _strip_label(work)
+    if device:
+        device = _title_phrase(device)
+    if work:
+        work = work[0].upper() + work[1:]
+    if not device:
+        return ParsedWork(error=f"Qurilmani ajrata olmadim. {_PAUSE_HINT}")
+    if not work:
+        return ParsedWork(phone_model=device, price=price, error=f"Ishni ajrata olmadim. {_PAUSE_HINT}")
+    if price is None:
+        return ParsedWork(phone_model=device, work_done=work, error="Narxni tushunmadim. Oxirida ayting: 100 ming.")
+    return ParsedWork(phone_model=device, work_done=work, price=price, ok=True)
+
+
+def _from_pauses(text: str) -> ParsedWork | None:
+    parts = _segments(text)
+    if len(parts) < 2:
+        return None
+    price = None
+    price_at = None
+    for index in range(len(parts) - 1, -1, -1):
+        found, rest = _price_from(parts[index])
+        if found is None:
+            continue
+        rest_words = [word for word in rest.split() if word.lower().strip(".,") not in FILLERS]
+        price = found
+        price_at = index
+        parts = parts[:index] + ([" ".join(rest_words)] if rest_words else []) + parts[index + 1 :]
+        break
+    if price is None or price_at is None:
+        return None
+    parts = [_strip_label(part) for part in parts if _strip_label(part)]
+    if not parts:
+        return ParsedWork(error=f"Qurilmani ajrata olmadim. {_PAUSE_HINT}")
+    device = parts[0]
+    work = " ".join(parts[1:])
+    return _finish(device, work, price)
+
+
+def _from_device_type(text: str) -> ParsedWork | None:
+    price, rest = _price_from(text)
+    tokens = [token.strip(".,:;!?") for token in rest.split() if token.strip(".,:;!?")]
+    tokens = [token for token in tokens if token.lower() not in FILLERS]
+    cut = None
+    for index, token in enumerate(tokens[:6]):
+        if token.lower() in DEVICE_TYPES:
+            cut = index
+            break
+    if cut is None:
+        return None
+    device = " ".join(tokens[: cut + 1])
+    work = " ".join(tokens[cut + 1 :])
+    return _finish(device, work, price)
+
+
+def _from_phone_brand(text: str) -> ParsedWork | None:
+    price, rest = _price_from(text)
+    tokens = [token.strip(".,:;!?") for token in rest.split() if token.strip(".,:;!?")]
+    brand_i = None
+    brand_label = ""
+    for index, token in enumerate(tokens):
+        label = _brand_at(token)
+        if label:
+            brand_i = index
+            brand_label = label
+            break
+    if brand_i is None:
+        return None
+    model_tokens = []
+    index = brand_i + 1
+    while index < len(tokens):
+        nxt = tokens[index + 1] if index + 1 < len(tokens) else None
+        if not _is_model_token(tokens[index], nxt):
+            break
+        model_tokens.append(_pretty_model_token(tokens[index]))
+        index += 1
+    work_tokens = [token for token in tokens[index:] if token.lower() not in FILLERS]
+    device = brand_label if not model_tokens else f"{brand_label} {' '.join(model_tokens)}"
+    return _finish(device, " ".join(work_tokens), price)
+
+
 def parse_work_text(text: str) -> ParsedWork:
     original = _normalize(text or "")
     if not original:
         return ParsedWork(error="Bo'sh xabar.")
-
-    price, rest = _price_from(original)
-    tokens = [t.strip(".,:;!?") for t in rest.split() if t.strip(".,:;!?")]
-    brand_i = None
-    brand_label = ""
-    for i, token in enumerate(tokens):
-        label = _brand_at(token)
-        if label:
-            brand_i = i
-            brand_label = label
-            break
-    if brand_i is None:
-        return ParsedWork(error="Telefon modelini tushunmadim. Masalan: Samsung A51 zaryadka joyi 50 ming")
-
-    model_tokens = []
-    i = brand_i + 1
-    while i < len(tokens):
-        nxt = tokens[i + 1] if i + 1 < len(tokens) else None
-        if not _is_model_token(tokens[i], nxt):
-            break
-        model_tokens.append(_pretty_model_token(tokens[i]))
-        i += 1
-
-    work_tokens = []
-    for token in tokens[i:]:
-        if token.lower() in FILLERS:
-            continue
-        work_tokens.append(token)
-    work = " ".join(work_tokens).strip()
-    if work:
-        work = work[0].upper() + work[1:]
-
-    phone_model = brand_label
-    if model_tokens:
-        phone_model = f"{brand_label} {' '.join(model_tokens)}"
-
-    if not work:
-        return ParsedWork(
-            phone_model=phone_model,
-            price=price,
-            error="Nima tuzatilganini tushunmadim. Masalan: zaryadka joyi almashdi",
-        )
-    if price is None:
-        return ParsedWork(
-            phone_model=phone_model,
-            work_done=work,
-            error="Narxni tushunmadim. Oxirida yozing: 50 ming yoki 45 min",
-        )
-    return ParsedWork(phone_model=phone_model, work_done=work, price=price, ok=True)
+    paused = _from_pauses(original)
+    if paused is not None and paused.ok:
+        return paused
+    typed = _from_device_type(original)
+    if typed is not None and typed.ok:
+        return typed
+    branded = _from_phone_brand(original)
+    if branded is not None and branded.ok:
+        return branded
+    for attempt in (paused, typed, branded):
+        if attempt is not None and attempt.error:
+            return attempt
+    return ParsedWork(error=_PAUSE_HINT)

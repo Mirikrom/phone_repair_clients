@@ -17,9 +17,9 @@ log = logging.getLogger(__name__)
 
 STATS_TEXTS = {"bugungi ishlar", "/bugun", "/stat"}
 HELP_TEXT = (
-    "Ishni yozing yoki ovozli xabar yuboring.\n"
-    "Misol: Samsung A51 zaryadka joyi almashdi 50 ming\n"
-    "Misol: iPhone 11 Pro Max proshivka qiberdim 45 ming\n\n"
+    "Uch qismni qisqa pauza bilan ayting.\n"
+    "Misol: Acer noutbuk. USB joyi to'g'rilandi. 100 ming.\n"
+    "Misol: Samsung A51. Zaryadka joyi almashdi. 50 ming.\n\n"
     "Bugungi ishlar tugmasi bugungi soni, jami ish va jami olingan pulni chiqaradi."
 )
 
@@ -41,7 +41,12 @@ def allowed_ids() -> set[int]:
 def bot_shop() -> Shop | None:
     raw = _env("TELEGRAM_SHOP_ID")
     if raw.isdigit():
-        return Shop.objects.filter(pk=int(raw)).first()
+        shop = Shop.objects.filter(pk=int(raw)).first()
+        if shop:
+            return shop
+    linked = Shop.objects.filter(users__isnull=False).distinct().order_by("id").first()
+    if linked:
+        return linked
     return Shop.objects.order_by("id").first()
 
 
@@ -282,7 +287,7 @@ def save_work(shop: Shop, text: str, user_id: int, message_id: int) -> str:
     when = timezone.localtime(obj.created_at).strftime("%d.%m.%Y %H:%M")
     return (
         "Saqlandi\n"
-        f"Model: {obj.phone_model}\n"
+        f"Qurilma: {obj.phone_model}\n"
         f"Tuzaldi: {obj.work_done}\n"
         f"Narxi: {format_sum(obj.price)}\n"
         f"Vaqt: {when}"

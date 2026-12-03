@@ -100,7 +100,7 @@ class DoneWorkForm(forms.ModelForm):
             'phone_model': forms.TextInput(attrs={
                 'class': 'form-control',
                 'autocomplete': 'off',
-                'placeholder': 'Samsung A51',
+                'placeholder': 'Acer noutbuk',
             }),
             'work_done': forms.TextInput(attrs={
                 'class': 'form-control',
@@ -115,7 +115,7 @@ class DoneWorkForm(forms.ModelForm):
             }),
         }
         labels = {
-            'phone_model': 'Telefon modeli',
+            'phone_model': 'Qurilma',
             'work_done': 'Tuzaldi',
             'price': "Narxi (so'm)",
         }
