@@ -1087,8 +1087,41 @@ def done_work_list(request):
         if item.price:
             filtered_sum += item.price
 
+    today = timezone.localdate()
+    today_groups = [g for g in groups if g['date'] == today]
+    other_groups = [g for g in groups if g['date'] != today]
+    date_filter = bool(day or date_from or date_to)
+
+    def _section(key, title, icon, grouped, empty):
+        money = 0
+        count = 0
+        for group in grouped:
+            count += len(group['items'])
+            for item in group['items']:
+                if item.price:
+                    money += item.price
+        return {
+            'key': key,
+            'title': title,
+            'icon': icon,
+            'groups': grouped,
+            'count': count,
+            'money': money,
+            'empty': empty,
+        }
+
+    sections = []
+    if not date_filter or today_groups:
+        sections.append(_section(
+            'today', 'Bugungi ishlar', 'bi-sun', today_groups, 'Bugun hali ish kiritilmagan',
+        ))
+    if not date_filter or other_groups:
+        sections.append(_section(
+            'all', 'Barcha ishlar', 'bi-list-check', other_groups, 'Boshqa kunlarda ish yo\'q',
+        ))
+
     return render(request, 'repairs/done_work_list.html', {
-        'groups': groups,
+        'sections': sections,
         'q': q,
         'day': day.isoformat() if day else '',
         'date_from': date_from.isoformat() if date_from else '',
@@ -1096,6 +1129,7 @@ def done_work_list(request):
         'filtered_count': len(rows),
         'filtered_sum': filtered_sum,
         'has_filter': bool(q or day or date_from or date_to),
+        'date_filter': date_filter,
         **_done_work_totals(),
     })
 

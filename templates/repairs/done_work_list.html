@@ -26,9 +26,10 @@
         align-items: center;
         gap: 10px;
         background: #f8fafc;
+        border: 1px solid #eef2f7;
         border-radius: 14px;
         padding: 0 14px;
-        margin-bottom: 12px;
+        margin-bottom: 14px;
     }
     .dw-search i { color: #94a3b8; font-size: 1.05rem; }
     .dw-search input {
@@ -41,37 +42,93 @@
     }
     .dw-search input::placeholder { color: #94a3b8; }
     .dw-dates {
-        display: flex;
-        flex-wrap: wrap;
-        gap: 10px;
-        align-items: flex-end;
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr)) auto;
+        gap: 12px 14px;
+        align-items: end;
     }
-    .dw-field { display: flex; flex-direction: column; gap: 4px; min-width: 150px; flex: 1 1 150px; }
+    .dw-field { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
     .dw-field span { font-size: 0.78rem; font-weight: 700; color: #64748b; letter-spacing: 0.01em; }
     .dw-field input[type="date"] {
         border: 1px solid #e2e8f0;
         border-radius: 12px;
-        padding: 8px 10px;
+        padding: 8px 12px;
         color: #1e293b;
         background: #fff;
-        min-height: 42px;
+        height: 44px;
+        width: 100%;
     }
     .dw-field input[type="date"]:focus {
         outline: none;
         border-color: #93c5fd;
         box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.15);
     }
-    .dw-actions { display: flex; gap: 8px; align-items: center; }
-    .dw-actions .btn { border-radius: 12px; min-height: 42px; font-weight: 600; }
+    .dw-actions {
+        display: flex;
+        gap: 8px;
+        align-items: center;
+        height: 44px;
+    }
+    .dw-actions .btn {
+        height: 44px;
+        min-height: 44px;
+        border-radius: 12px;
+        font-weight: 700;
+        padding: 0 18px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        white-space: nowrap;
+        flex: 0 0 auto;
+    }
     .dw-summary {
-        margin-top: 12px;
+        margin-top: 14px;
+        padding-top: 12px;
+        border-top: 1px solid #f1f5f9;
         display: flex;
         flex-wrap: wrap;
-        gap: 8px 16px;
-        color: #475569;
-        font-size: 0.92rem;
+        gap: 8px;
     }
-    .dw-summary strong { color: #0f172a; }
+    .dw-chip {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        background: #f8fafc;
+        border: 1px solid #e2e8f0;
+        border-radius: 999px;
+        padding: 6px 12px;
+        color: #475569;
+        font-size: 0.9rem;
+        font-weight: 600;
+    }
+    .dw-chip strong { color: #0f172a; }
+    .dw-section {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        margin: 8px 2px 10px;
+        color: #0f172a;
+        font-weight: 800;
+        font-size: 1.05rem;
+    }
+    .dw-section-next { margin-top: 22px; }
+    .dw-section i.dw-section-icon {
+        width: 34px;
+        height: 34px;
+        border-radius: 10px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 1rem;
+    }
+    .dw-section-today i.dw-section-icon { background: #dbeafe; color: #2563eb; }
+    .dw-section-all i.dw-section-icon { background: #f1f5f9; color: #475569; }
+    .dw-section-meta {
+        margin-left: auto;
+        color: #64748b;
+        font-size: 0.9rem;
+        font-weight: 700;
+    }
     .dw-card {
         background: #fff;
         border-radius: 22px;
@@ -169,18 +226,22 @@
     .dw-act-del:hover { background: #fef2f2; color: #dc2626; }
     .dw-empty {
         background: #fff;
-        border-radius: 22px;
-        box-shadow: 0 8px 28px rgba(15, 23, 42, 0.06);
+        border-radius: 18px;
+        box-shadow: 0 8px 28px rgba(15, 23, 42, 0.05);
         text-align: center;
-        padding: 48px 16px;
+        padding: 28px 16px;
         color: #64748b;
+        margin-bottom: 8px;
+    }
+    @media (max-width: 900px) {
+        .dw-dates { grid-template-columns: 1fr; }
+        .dw-actions { width: 100%; height: auto; }
+        .dw-actions .btn { flex: 1 1 auto; width: 100%; }
     }
     @media (max-width: 767px) {
         .dw-date { font-size: 0.95rem; }
-        .dw-field { min-width: 100%; }
-        .dw-actions { width: 100%; }
-        .dw-actions .btn { flex: 1; }
         .dw-field input[type="date"] { font-size: 16px; }
+        .dw-section { font-size: 1rem; }
         .dw-table { font-size: 0.86rem; }
         .dw-table thead th, .dw-table tbody td { padding: 10px 8px; }
     }
@@ -222,16 +283,23 @@
     </div>
     <div class="dw-summary">
         {% if has_filter %}
-        <span>Tanlangan: <strong>{{ filtered_count }} ta</strong> · <strong>{{ filtered_sum|intcomma_uz }}</strong></span>
+        <span class="dw-chip">Tanlangan <strong>{{ filtered_count }} ta</strong> · <strong>{{ filtered_sum|intcomma_uz }}</strong></span>
         {% else %}
-        <span>Bugun: <strong>{{ today_count }} ta</strong> · <strong>{{ today_sum|intcomma_uz }}</strong></span>
-        <span>Jami: <strong>{{ all_count }} ta</strong> · <strong>{{ all_sum|intcomma_uz }}</strong></span>
+        <span class="dw-chip">Bugun <strong>{{ today_count }} ta</strong> · <strong>{{ today_sum|intcomma_uz }}</strong></span>
+        <span class="dw-chip">Jami <strong>{{ all_count }} ta</strong> · <strong>{{ all_sum|intcomma_uz }}</strong></span>
         {% endif %}
     </div>
 </form>
 
-{% if groups %}
-    {% for group in groups %}
+{% if sections %}
+    {% for section in sections %}
+    <div class="dw-section dw-section-{{ section.key }}{% if not forloop.first %} dw-section-next{% endif %}">
+        <i class="bi {{ section.icon }} dw-section-icon"></i>
+        <span>{{ section.title }}</span>
+        <span class="dw-section-meta">{{ section.count }} ta · {{ section.money|intcomma_uz }}</span>
+    </div>
+    {% if section.groups %}
+    {% for group in section.groups %}
     <section class="dw-card">
         <button class="dw-head" type="button" data-bs-toggle="collapse" data-bs-target="#dw-{{ group.date|date:'Ymd' }}" aria-expanded="true">
             <span class="dw-head-left">
@@ -285,14 +353,14 @@
         </div>
     </section>
     {% endfor %}
+    {% else %}
+    <div class="dw-empty">{{ section.empty }}</div>
+    {% endif %}
+    {% endfor %}
 {% else %}
 <div class="dw-empty">
-    <i class="bi bi-tools display-4 d-block mb-3 opacity-50"></i>
-    {% if has_filter %}
+    <i class="bi bi-inbox display-4 d-block mb-3 opacity-50"></i>
     Bu filtr bo'yicha ish topilmadi
-    {% else %}
-    Hali ish yo'q
-    {% endif %}
 </div>
 {% endif %}
 {% endblock %}
