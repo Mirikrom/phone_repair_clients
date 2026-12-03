@@ -1020,8 +1020,8 @@ def hide_view(request):
     return render(request, 'repairs/hide.html')
 
 
-def _done_work_totals(shop):
-    qs = DoneWork.objects.filter(shop=shop)
+def _done_work_totals():
+    qs = DoneWork.objects.all()
     today = timezone.localdate()
     today_qs = qs.filter(created_at__date=today)
     return {
@@ -1034,7 +1034,7 @@ def _done_work_totals(shop):
 
 def done_work_list(request):
     q = (request.GET.get('q') or '').strip()
-    base = DoneWork.objects.filter(shop=request.shop)
+    base = DoneWork.objects.all()
     if q:
         base = base.filter(Q(phone_model__icontains=q) | Q(work_done__icontains=q) | Q(raw_text__icontains=q))
     today = timezone.localdate()
@@ -1047,7 +1047,7 @@ def done_work_list(request):
         'works': page_obj.object_list,
         'q': q,
         'today': today,
-        **_done_work_totals(request.shop),
+        **_done_work_totals(),
     })
 
 
@@ -1067,7 +1067,7 @@ def done_work_create(request):
 
 
 def done_work_edit(request, pk):
-    obj = get_object_or_404(DoneWork, shop=request.shop, pk=pk)
+    obj = get_object_or_404(DoneWork, pk=pk)
     if request.method == 'POST':
         form = DoneWorkForm(request.POST, instance=obj)
         if form.is_valid():
@@ -1080,7 +1080,7 @@ def done_work_edit(request, pk):
 
 
 def done_work_delete(request, pk):
-    obj = get_object_or_404(DoneWork, shop=request.shop, pk=pk)
+    obj = get_object_or_404(DoneWork, pk=pk)
     if request.method == 'POST':
         obj.delete()
         messages.success(request, "Ish o'chirildi.")
