@@ -75,7 +75,7 @@ class ParsedWork:
 
 
 _SEP_WORD_RE = re.compile(
-    r"\b(?:nuqta|nukta|nuxta|noqta|nuqo|vergul|virgul|verg'ul)\b",
+    r"\b(?:nuqta|nukta|nuxta|noqta|nuqo)\b",
     re.IGNORECASE,
 )
 _THOUSANDS_RE = re.compile(r"\d{1,3}(?:[ \u00a0\u202f\u2009]\d{3})+")
@@ -157,8 +157,8 @@ _LABEL_RE = re.compile(
     r"^(?:modeli|model|qurilma|ishi|ish|tuzaldi|narxi|narx|pul)\s+",
     re.IGNORECASE,
 )
-_SPLIT_RE = re.compile(r"\s*(?:[.;!?,]|\bnuqta\b|\bnukta\b|\bvergul\b)\s*", re.IGNORECASE)
-_PAUSE_HINT = "Nuqta yoki vergul deng. Yozganda . yoki , qo'ying: telefon, tozalandi, 5 000."
+_SPLIT_RE = re.compile(r"\s*(?:\.|\bnuqta\b|\bnukta\b)\s*", re.IGNORECASE)
+_PAUSE_HINT = "Har biridan keyin nuqta deng. Yozganda . qo'ying: telefon. tozalandi. 5 000."
 
 
 def _title_phrase(text: str) -> str:
